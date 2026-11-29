@@ -27,6 +27,12 @@ docker compose restart app
 
 Select **Record with Whisper**, allow microphone access, and stop after a short Hindi phrase. The result should appear in the editable field. Model files are mounted read-only. Calibration starts with a new database in the named `calibration` volume. To stop the service and retain that data, run `docker compose down`. The volume survives container replacement on the same VM and disk. Back up the volume before retiring the VM; `docker compose down -v` deletes it.
 
+## Enable ElevenLabs in Compose
+
+Add `ELEVENLABS_API_KEY=your_key_here` to the gitignored `.env` beside `compose.yaml` on the machine running Compose, or set it in the shell that starts Compose. The value passes to the container at runtime. If the key is in your shell environment, pass it through when invoking Compose with sudo (for example, `sudo --preserve-env=ELEVENLABS_API_KEY docker compose up --build --detach --wait`).
+
+Run `docker compose up --build --detach --wait` to rebuild and apply the setting. Reload the page and use **Record with ElevenLabs** to select Scribe v3 for Hindi. For calibration, **Whisper + ElevenLabs (same clip)** runs both providers. The key stays out of the image and deployment bundle.
+
 ## Run privately on Google Compute Engine
 
 1. In a billing-enabled Google Cloud project, enable the Compute Engine API and create a Debian 12 VM with SSH access. A starting configuration for a single-user CPU pilot is `e2-standard-4` with a 30 GB persistent boot disk. VM and disk usage incur Google Cloud charges. [Create a Linux VM](https://docs.cloud.google.com/compute/docs/create-linux-vm-instance)
