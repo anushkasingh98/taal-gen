@@ -4,6 +4,7 @@ from functools import partial
 from pathlib import Path
 from typing import Annotated
 
+from dotenv import dotenv_values
 from fastapi import FastAPI, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -11,6 +12,7 @@ from fastapi.templating import Jinja2Templates
 from returns.result import Failure, Result
 
 from app.calibration import calibration_router
+from app.elevenlabs import transcribe as scribe_transcribe
 from app.notation import resources, romanise
 from app.whisper import RecordingError, WhisperConfig, transcribe
 from engine.normalise import Match, match_phrase
@@ -22,6 +24,10 @@ def create_app(
     *, trial_database: Path | None = None,
 ) -> FastAPI:
     root = Path(__file__).resolve().parent
+    key = os.getenv("ELEVENLABS_API_KEY")
+    if key is None:
+        key = dotenv_values(root.parent / ".env").get("ELEVENLABS_API_KEY")
+    elevenlabs_key = (key or "").strip()
     notation = resources(root.parent / "data")
     hindi_names = notation.map(lambda data: {bol.canonical: bol.hi for bol in data[1].bols}).value_or({})
     model_directory = root.parent / ".models"
@@ -37,7 +43,7 @@ def create_app(
 
     @application.get("/", response_class=HTMLResponse)
     def index(request: Request) -> HTMLResponse:
-        return templates.TemplateResponse(request, "index.html", {"phrase": ""})
+        return templates.TemplateResponse(request, "index.html", {"phrase": "", "elevenlabs_enabled": bool(elevenlabs_key)})
 
     @application.post("/phrases", response_class=HTMLResponse)
     def submit(
@@ -55,29 +61,44 @@ def create_app(
         return templates.TemplateResponse(
             request, "receipt.html" if fragment else "index.html",
             {"submitted": True, "phrase": phrase, "empty": not phrase.strip(),
-             "matches": matches, "hindi_names": hindi_names, "review_error": review_error},
+             "matches": matches, "hindi_names": hindi_names, "review_error": review_error,
+             "elevenlabs_enabled": bool(elevenlabs_key)},
         )
 
     @application.post("/whisper")
     def whisper(audio: Annotated[UploadFile, File()], calibration: bool = False) -> JSONResponse:
-        limit = 12 * 1024 * 1024
-        clip = audio.file.read(limit + 1)
-        if not clip:
-            return JSONResponse({"error": "Record a phrase before stopping."}, status_code=422)
-        if len(clip) > limit:
-            return JSONResponse({"error": "Recording too large. Try a shorter phrase."}, status_code=413)
-        result = recognize_audio(clip)
-        if isinstance(result, Failure):
-            error = result.failure()
-            return JSONResponse({"error": error.message}, status_code=error.status)
-        if calibration:
-            return JSONResponse({"text": result.unwrap()})
-        phrase = without_punctuation(result.unwrap()).strip()
-        if not phrase:
-            return JSONResponse({"error": "No words recognized. Try recording again."}, status_code=422)
-        return JSONResponse({"text": phrase})
+        return transcribe_upload(audio, recognize_audio, calibration=calibration)
+
+    @application.post("/elevenlabs")
+    def elevenlabs(audio: Annotated[UploadFile, File()]) -> JSONResponse:
+        if not elevenlabs_key:
+            return JSONResponse({"error": "Set ELEVENLABS_API_KEY on the TaalGen server."}, status_code=503)
+        return transcribe_upload(audio, partial(
+            scribe_transcribe, elevenlabs_key, content_type=audio.content_type or "application/octet-stream"))
 
     return application
+
+
+def transcribe_upload(
+    audio: UploadFile, recognize: Callable[[bytes], Result[str, RecordingError]],
+    *, calibration: bool = False,
+) -> JSONResponse:
+    limit = 12 * 1024 * 1024
+    clip = audio.file.read(limit + 1)
+    if not clip:
+        return JSONResponse({"error": "Record a phrase before stopping."}, status_code=422)
+    if len(clip) > limit:
+        return JSONResponse({"error": "Recording too large. Try a shorter phrase."}, status_code=413)
+    result = recognize(clip)
+    if isinstance(result, Failure):
+        error = result.failure()
+        return JSONResponse({"error": error.message}, status_code=error.status)
+    if calibration:
+        return JSONResponse({"text": result.unwrap()})
+    phrase = without_punctuation(result.unwrap()).strip()
+    if not phrase:
+        return JSONResponse({"error": "No words recognized. Try recording again."}, status_code=422)
+    return JSONResponse({"text": phrase})
 
 
 app = create_app()

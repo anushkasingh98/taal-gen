@@ -13,15 +13,21 @@
   <header><span class="mark" aria-hidden="true">त</span> TaalGen <a href="/calibration">Calibration trials</a></header>
   <main>
     <h1>Dictate your bols</h1>
-    <p id="guide">Click in the field, use your Wispr Flow shortcut, and speak in Hindi. Review your words before submitting.</p>
+    <p id="guide">Click in the field, use your <b>Wispr Flow</b> shortcut, and speak in Hindi. Review your words before submitting.</p>
     <form id="dictation-form" method="post" action="/phrases" hx-post="/phrases" hx-target="#receipt">
       <label for="phrase">Hindi phrase</label>
       <textarea lang="hi" id="phrase" name="phrase" rows="5" aria-describedby="guide" placeholder="धा धिन धिन धा" required>
 {{ phrase }}</textarea>
       <div class="actions">
         <button class="primary" type="submit">Submit phrase</button>
-        <button id="record" type="button" hidden>Record with Whisper</button>
+        <button id="record" data-provider="Whisper" data-endpoint="/whisper" type="button" hidden>Record with Whisper</button>
+        {% if elevenlabs_enabled %}
+        <button data-provider="ElevenLabs" data-endpoint="/elevenlabs" type="button" aria-describedby="elevenlabs-guide" hidden>Record with ElevenLabs</button>
+        {% endif %}
       </div>
+      {% if elevenlabs_enabled %}
+      <p id="elevenlabs-guide">Record with ElevenLabs sends that clip to ElevenLabs for transcription.</p>
+      {% endif %}
     </form>
     <button id="retry" type="button" hidden>Retry last recording</button>
     <p id="status" role="status"></p>

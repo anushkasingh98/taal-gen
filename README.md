@@ -79,3 +79,15 @@ uv run python scripts/evaluate.py --split dev
 ```
 
 The evaluator writes `eval/report_dev.md`. When real dev pieces exist, supply one JSON object per line in `eval/dev_dictation.jsonl`. Each object needs the dev piece’s `id`, its unedited `raw` phrase, and `noise` set to `clean` or `noisy`. Speaker and tempo come from the paired ground truth. A missing observation is reported as pending. An observed empty transcript counts as deletions. Bol error rate is total insertions, deletions and substitutions divided by the reference bol count. Placement coverage uses recognised aligned bols as the denominator, and placement accuracy uses the subset with supplied positions.
+
+## Docker Compose deployment
+
+Run `docker compose up --build --detach --wait` from the repository root and open [TaalGen on port 8080](http://127.0.0.1:8080/). The [deployment guide](docs/deployment.md) covers model setup, persistent calibration data, and a private Google Compute Engine deployment with microphone access through an SSH tunnel.
+
+For a Vercel preview or production release, follow the [manual Vercel deployment guide](docs/vercel.md). Prepare a local bundle for either platform with `python3 scripts/prepare_deployment.py --help`.
+
+## ElevenLabs recording
+
+Add `ELEVENLABS_API_KEY=your_key_here` to the existing gitignored `.env` beside `pyproject.toml`. Use an ElevenLabs key with Speech to Text access. You can also set the same variable in the server environment. Restart TaalGen and reload the page to see **Record with ElevenLabs**.
+
+Select that button and stop after a short Hindi phrase. TaalGen sends the clip to ElevenLabs Scribe v3 and appends the resulting text to the draft for Bol review. ElevenLabs processes the audio remotely and charges against your account. Use the Wispr shortcut or **Record with Whisper** to choose either of the other input methods.

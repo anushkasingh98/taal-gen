@@ -1,6 +1,6 @@
 "use strict";
 
-const button = document.querySelector("#record");
+const buttons = document.querySelectorAll("[data-provider][data-endpoint]");
 const draft = document.querySelector("#phrase");
 const statusLine = document.querySelector("#status");
 const retry = document.querySelector("#retry");
@@ -10,18 +10,18 @@ const calibration = draft.hasAttribute("data-calibration");
 
 async function transcribeLastClip() {
   if (calibration) draft.form.querySelector("[type=submit]").disabled = true;
-  button.disabled = true;
+  buttons.forEach(button => { button.disabled = true; });
   retry.hidden = true;
-  statusLine.textContent = "Transcribing in Hindi on this computer…";
+  statusLine.textContent = `Transcribing in Hindi with ${lastClip.provider}…`;
   try {
     await insertTranscript(lastClip);
+    statusLine.textContent = `${lastClip.provider} text added. Review your phrase.`;
     lastClip = null;
-    statusLine.textContent = "Whisper text added. Review your phrase.";
   } catch (error) {
     retry.hidden = false;
     statusLine.textContent = error.message || "Transcription failed. Retry the recording.";
   } finally {
-    resetButton();
+    resetButtons();
   }
 }
 
@@ -46,11 +46,11 @@ draft.addEventListener("input", event => {
 });
 if (!calibration) draft.addEventListener("compositionend", cleanDraft);
 
-async function insertTranscript(blob) {
+async function insertTranscript({ blob, endpoint }) {
   const form = new FormData();
   form.append("audio", blob, "phrase");
   const sent = performance.now();
-  const response = await fetch(calibration ? "/whisper?calibration=true" : "/whisper", { method: "POST", body: form });
+  const response = await fetch(endpoint, { method: "POST", body: form });
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || "Could not transcribe the recording.");
   const separator = draft.value && !/\s$/u.test(draft.value) ? " " : "";
@@ -63,21 +63,24 @@ async function insertTranscript(blob) {
   draft.focus();
 }
 
-function resetButton() {
+function resetButtons() {
   recording = null;
-  button.disabled = false;
+  buttons.forEach(button => {
+    button.disabled = false;
+    button.textContent = `Record with ${button.dataset.provider}`;
+  });
   if (calibration) draft.form.querySelector("[type=submit]").disabled = false;
-  button.textContent = "Record with Whisper";
 }
 
-async function record() {
+async function record(event) {
+  const button = event.currentTarget;
   if (recording) {
     button.disabled = true;
     recording.stop();
     return;
   }
 
-  button.disabled = true;
+  buttons.forEach(choice => { choice.disabled = true; });
   if (calibration) draft.form.querySelector("[type=submit]").disabled = true;
   statusLine.textContent = "Waiting for microphone access…";
   retry.hidden = true;
@@ -99,10 +102,14 @@ async function record() {
       if (failed || !chunks.length) {
         statusLine.textContent = "Recording interrupted. Try again.";
         retry.hidden = !lastClip;
-        resetButton();
+        resetButtons();
         return;
       }
-      lastClip = new Blob(chunks, { type: recorder.mimeType });
+      lastClip = {
+        blob: new Blob(chunks, { type: recorder.mimeType }),
+        endpoint: button.dataset.endpoint,
+        provider: button.dataset.provider,
+      };
       await transcribeLastClip();
     };
     recorder.start();
@@ -125,13 +132,15 @@ async function record() {
     statusLine.textContent = error.name === "NotAllowedError"
       ? "Microphone access was denied. Allow access or use your Wispr shortcut."
       : "Could not start the microphone. Check your input device or use Wispr.";
-    resetButton();
+    resetButtons();
   }
 }
 
 if (navigator.mediaDevices?.getUserMedia && window.MediaRecorder) {
-  button.hidden = false;
-  button.addEventListener("click", record);
+  buttons.forEach(button => {
+    button.hidden = false;
+    button.addEventListener("click", record);
+  });
 } else {
   statusLine.textContent = "The backup recorder needs a supported browser on localhost or HTTPS.";
 }

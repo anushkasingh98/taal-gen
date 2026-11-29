@@ -25,7 +25,7 @@
     <label>Reference bols (Devanagari)<textarea lang="hi" name="reference" rows="2" required placeholder="धा धिन धिन धा"></textarea></label>
     {% if method == 'Wispr' %}<p>Focus the field below, then use the Wispr shortcut. Leave the insertion exactly as dictated, including punctuation. If nothing appears, leave the field and insertion delay empty.</p>
     {% else %}<p>Record one phrase. TaalGen fills in the raw output and timings. A new recording replaces the result for this trial.</p>
-    <button id="record" type="button" hidden>Record with Whisper</button>
+    <button id="record" data-provider="Whisper" data-endpoint="/whisper?calibration=true" type="button" hidden>Record with Whisper</button>
     <button id="retry" type="button" hidden>Retry last recording</button>
     <p id="status" role="status"></p>{% endif %}
     <label>Unedited insertion<textarea data-calibration id="phrase" lang="hi" name="raw" rows="3"{% if method == 'Whisper' %} readonly{% endif %}></textarea></label>
