@@ -1,0 +1,35 @@
+[project]
+name = "taalgen"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "jinja2",
+    "python-multipart",
+    "httpx",
+    "websockets",
+    "numpy",
+    "scipy",
+    "soundfile",
+    "toolz",
+    "returns",
+    "pydantic",
+    "pydantic-settings",
+    "python-dotenv",
+    "rapidfuzz",
+    "tenacity",
+    "indic-transliteration>=2.3.83",
+]
+
+[dependency-groups]
+dev = ["pytest", "pytest-asyncio", "hypothesis", "mypy", "ruff"]
+
+[tool.mypy]
+strict = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not live'"
+markers = ["live: requires explicit opt-in and real Wispr Flow access"]
+asyncio_default_fixture_loop_scope = "function"

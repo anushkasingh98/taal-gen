@@ -1,0 +1,121 @@
+{
+  "id": "example-teentaal",
+  "tal_id": "teentaal",
+  "tempo_mpm": 100,
+  "start_matra": 1,
+  "speaker": "example",
+  "cells": [
+    {
+      "avartan": 1,
+      "matra": 1,
+      "bols": [
+        "Dha"
+      ]
+    },
+    {
+      "avartan": 1,
+      "matra": 2,
+      "bols": [
+        "Dhin"
+      ]
+    },
+    {
+      "avartan": 1,
+      "matra": 3,
+      "bols": [
+        "Dhin"
+      ]
+    },
+    {
+      "avartan": 1,
+      "matra": 4,
+      "bols": [
+        "Dha"
+      ]
+    },
+    {
+      "avartan": 1,
+      "matra": 5,
+      "bols": [
+        "Dha"
+      ]
+    },
+    {
+      "avartan": 1,
+      "matra": 6,
+      "bols": [
+        "Dhin"
+      ]
+    },
+    {
+      "avartan": 1,
+      "matra": 7,
+      "bols": [
+        "Dhin"
+      ]
+    },
+    {
+      "avartan": 1,
+      "matra": 8,
+      "bols": [
+        "Dha"
+      ]
+    },
+    {
+      "avartan": 1,
+      "matra": 9,
+      "bols": [
+        "Dha"
+      ]
+    },
+    {
+      "avartan": 1,
+      "matra": 10,
+      "bols": [
+        "Tin"
+      ]
+    },
+    {
+      "avartan": 1,
+      "matra": 11,
+      "bols": [
+        "Tin"
+      ]
+    },
+    {
+      "avartan": 1,
+      "matra": 12,
+      "bols": [
+        "Ta"
+      ]
+    },
+    {
+      "avartan": 1,
+      "matra": 13,
+      "bols": [
+        "Ta"
+      ]
+    },
+    {
+      "avartan": 1,
+      "matra": 14,
+      "bols": [
+        "Dhin"
+      ]
+    },
+    {
+      "avartan": 1,
+      "matra": 15,
+      "bols": [
+        "Dhin"
+      ]
+    },
+    {
+      "avartan": 1,
+      "matra": 16,
+      "bols": [
+        "Dha"
+      ]
+    }
+  ]
+}

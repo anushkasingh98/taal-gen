@@ -1,0 +1,38 @@
+{
+  "id": "teentaal",
+  "name": {
+    "en": "Teentaal",
+    "hi": "तीनताल"
+  },
+  "matras": 16,
+  "vibhags": [
+    4,
+    4,
+    4,
+    4
+  ],
+  "markers": [
+    "x",
+    "2",
+    "0",
+    "3"
+  ],
+  "theka": [
+    "Dha",
+    "Dhin",
+    "Dhin",
+    "Dha",
+    "Dha",
+    "Dhin",
+    "Dhin",
+    "Dha",
+    "Dha",
+    "Tin",
+    "Tin",
+    "Ta",
+    "Ta",
+    "Dhin",
+    "Dhin",
+    "Dha"
+  ]
+}

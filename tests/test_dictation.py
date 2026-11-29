@@ -1,0 +1,59 @@
+from fastapi.testclient import TestClient
+from returns.result import Failure, Success
+
+from app.main import create_app
+from app.whisper import RecordingError
+
+
+def test_screen_and_reviewed_text() -> None:
+    client = TestClient(create_app())
+    assert 'for="phrase"' in client.get("/").text
+    phrase = "धा,  धिन—धिन\nधा। <script>"
+    page = client.post("/phrases", data={"phrase": phrase})
+    assert page.status_code == 200
+    assert "धा  धिन धिन\nधा &lt;script&gt;" in page.text
+    assert "<script>" not in page.text
+    fragment = client.post("/phrases", headers={"HX-Request": "true"}, data={"phrase": phrase})
+    assert "<textarea" not in fragment.text
+    assert "धा  धिन धिन\nधा &lt;script&gt;" in fragment.text
+
+
+def test_blank_phrase() -> None:
+    client = TestClient(create_app())
+    assert "Dictate or type" in client.post("/phrases", data={"phrase": " ।!? "}).text
+
+
+def test_whisper_upload() -> None:
+    def fake(clip: bytes) -> Success[str]:
+        assert clip == b"recording"
+        return Success("“धा,धिन धिन धा॥”")
+
+    client = TestClient(create_app(fake))
+    assert client.post("/whisper", files={"audio": ("clip", b"recording")}).json() == {
+        "text": "धा धिन धिन धा"
+    }
+    assert client.post("/whisper", files={"audio": ("clip", b"")}).status_code == 422
+
+
+def test_unavailable_model_keeps_form_usable() -> None:
+    client = TestClient(create_app(lambda _: Failure(RecordingError(503, "Model unavailable"))))
+    response = client.post("/whisper", files={"audio": ("clip", b"recording")})
+    assert response.status_code == 503
+    assert response.json() == {"error": "Model unavailable"}
+    assert "Submitted phrase" in client.post("/phrases", data={"phrase": "धा"}).text
+
+
+def test_bol_review_after_submission() -> None:
+    client = TestClient(create_app())
+    for headers in ({}, {"HX-Request": "true"}):
+        page = client.post("/phrases", headers=headers, data={"phrase": "धा Dhin धिन dhinn 987"})
+        assert page.status_code == 200
+        recognised = [part.split("</span>", 1)[0] for part in page.text.split("Recognised · ")[1:]]
+        assert recognised == ["Dha", "Dhin", "Dhin"]
+        assert page.text.count("? Uncertain") == 2
+        assert page.text.count('class="alternative-word"') == 2
+        assert 'data-canonical="Dhin" data-hindi="धिन"' in page.text
+        assert "No candidate found" in page.text
+    corrected = client.post("/phrases", data={"phrase": "धा Dhin धिन धिन"})
+    assert "? Uncertain" not in corrected.text
+

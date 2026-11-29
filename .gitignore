@@ -221,3 +221,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# TaalGen recordings
+data/audio/
+*.wav
+*.webm
+
+# Local Whisper model weights
+.models/
+
+# Locally collected calibration trials
+eval/trials.sqlite3*

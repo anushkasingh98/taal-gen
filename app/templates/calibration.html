@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calibration trials · TaalGen</title>
+  <link rel="stylesheet" href="/static/dictation.css">
+  {% if method == 'Whisper' %}<script defer src="/static/recorder.js"></script>{% endif %}
+</head>
+<body>
+<header><span class="mark" aria-hidden="true">त</span> TaalGen <a href="/">Dictation</a></header>
+<main>
+  <h1>Calibration trials</h1>
+  {% if saved %}<p role="status">Trial saved.</p>{% endif %}
+  <p>{{ wispr }} of 30 Wispr trials · {{ whisper }} Whisper trials · <a href="/calibration/report">View live report</a></p>
+  <p>Use two speakers, all three tempos, quiet and noisy settings, and short and long phrases. Include repeated bols. Repeat a Wispr trial with Whisper at each tempo using the same speaker, phrase and conditions.</p>
+  <nav aria-label="Input method"><a href="/calibration?method=Wispr">Wispr trial</a> · <a href="/calibration?method=Whisper">Whisper trial</a></nav>
+  <h2>{{ method }} trial</h2>
+  <form method="post" action="/calibration" class="trial">
+    <input type="hidden" name="trial_id" value="{{ trial_id }}">
+    <input type="hidden" name="method" value="{{ method }}">
+    <label>Speaker ID <input name="speaker" required placeholder="e.g. A"></label>
+    <label>Tempo <select name="tempo" required><option value="">Choose tempo</option><option>slow</option><option>medium</option><option>fast</option></select></label>
+    <label>Setting <select name="noise" required><option value="">Choose setting</option><option>clean</option><option>noisy</option></select></label>
+    <label>Reference bols (Devanagari)<textarea lang="hi" name="reference" rows="2" required placeholder="धा धिन धिन धा"></textarea></label>
+    {% if method == 'Wispr' %}<p>Focus the field below, then use the Wispr shortcut. Leave the insertion exactly as dictated, including punctuation. If nothing appears, leave the field and insertion delay empty.</p>
+    {% else %}<p>Record one phrase. TaalGen fills in the raw output and timings. A new recording replaces the result for this trial.</p>
+    <button id="record" type="button" hidden>Record with Whisper</button>
+    <button id="retry" type="button" hidden>Retry last recording</button>
+    <p id="status" role="status"></p>{% endif %}
+    <label>Unedited insertion<textarea data-calibration id="phrase" lang="hi" name="raw" rows="3"{% if method == 'Whisper' %} readonly{% endif %}></textarea></label>
+    <label>Phrase duration (seconds)<input id="duration" type="number" name="duration" step="any" min="0.01" required></label>
+    <label>Delay from end of phrase to insertion (seconds)<input id="delay" type="number" name="delay" step="any" min="0"></label>
+    <label>Correction (optional)<textarea name="corrected" lang="hi" rows="2"></textarea></label>
+    <button type="submit" class="primary">Save trial</button>
+  </form>
+</main>
+</body>
+</html>

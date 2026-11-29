@@ -1,0 +1,38 @@
+{% if submitted %}
+  {% if empty %}
+    <p>Dictate or type a Hindi phrase before submitting.</p>
+  {% else %}
+    <h2>Submitted phrase</h2>
+    <div class="transcript" lang="hi">{{ phrase }}</div>
+    {% if review_error %}<p role="alert">{{ review_error }}</p>
+    {% else %}
+      <h2 id="bol-review-heading">Bol review</h2>
+      <p>Choose a suggestion or enter your own English spelling for an uncertain bol.</p>
+      <ol class="bol-list" aria-labelledby="bol-review-heading" role="list">
+        {% for match in matches %}
+          <li data-index="{{ loop.index0 }}" class="bol{% if not match.canonical %} uncertain{% endif %}">
+            <strong>{{ match.text }}</strong>
+            {% if match.canonical %}
+              <span>Recognised · {{ match.canonical }}</span>
+            {% else %}
+              <span>? Uncertain</span>
+              <div class="bol-options">
+              {% if match.candidates %}
+                <div class="suggestions" role="group" aria-label="Suggestions for bol {{ loop.index }}">
+                  {% for candidate in match.candidates %}<button type="button" data-canonical="{{ candidate }}" data-hindi="{{ hindi_names[candidate] }}">{{ candidate }}</button>{% endfor %}
+                </div>
+              {% else %}<small>No candidate found</small>{% endif %}
+              <form class="alternative-word">
+                <label>English alternative
+                  <input type="text" lang="en" required autocomplete="off" spellcheck="false">
+                </label>
+                <button type="submit">Use my word</button>
+              </form>
+              </div>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ol>
+    {% endif %}
+  {% endif %}
+{% endif %}
