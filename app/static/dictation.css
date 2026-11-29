@@ -35,3 +35,16 @@ a { color: #274c3c; }
 .alternative-word label { font-size: .85rem; }
 .alternative-word input { display: block; width: 10rem; max-width: 100%; margin-top: .2rem; padding: .45rem; font: inherit; }
 .alternative-word button { padding: .35rem .7rem; }
+
+.paired-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; margin-block: 1rem; }
+.paired-results fieldset { min-width: 0; border: 1px solid #b7c5bb; border-radius: .4rem; }
+
+.taal-choice { display: flex; align-items: center; gap: .75rem; margin-bottom: 1rem; }
+.taal-choice select { padding: .45rem .65rem; border: 1px solid #8c9184; border-radius: .3rem; background: #fffefa; color: inherit; font: inherit; }
+.notation { overflow-x: auto; margin-block: .75rem 1.5rem; }
+.avartan { display: flex; gap: .8rem; width: max-content; padding-bottom: .6rem; }
+.vibhag { display: inline-flex; max-width: 100%; align-items: start; gap: .5rem; }
+.matra { display: grid; justify-items: center; grid-template-rows: auto .6rem 1rem; min-width: 0; overflow-wrap: anywhere; font-size: 1.2rem; text-align: center; }
+.matra-arc { width: 1.1rem; height: .55rem; border: 2px solid #527358; border-top: 0; border-radius: 0 0 1rem 1rem; }
+.matra-marker { font-size: .85rem; font-weight: 700; }
+.vibhag-divider { align-self: start; color: #345a49; font-weight: 700; }

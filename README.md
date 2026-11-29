@@ -52,9 +52,11 @@ Select **Record with Whisper**, allow microphone access, speak, then select **St
 
 ## Phase 2 calibration
 
-Open **Calibration trials** from the dictation page. Collect 30 Wispr trials across two speakers, all three tempos, clean and noisy settings, and varied phrase lengths. For example, each speaker can dictate five phrases at each tempo. Include repeats and vary phrase lengths around 2, 5 and 10 seconds. Repeat representative trials through Whisper at each tempo using the same reference, speaker and conditions.
+See the [calibration guide](docs/calibration.md) for a matched three-method trial and an explanation of the report.
 
-Use one form per attempt. For Wispr, measure the spoken duration and the time from releasing the shortcut until the text appears. For Whisper, the recorder fills the timings. Leave the original insertion intact, including punctuation. Enter any edits in **Correction**. For an attempt with no insertion, leave the raw output and delay empty and enter the observed phrase duration.
+Open **Calibration trials** from the dictation page. Collect 30 Wispr trials across two speakers, all three tempos, clean and noisy settings, and varied phrase lengths. For example, each speaker can dictate five phrases at each tempo. Include repeats and vary phrase lengths around 2, 5 and 10 seconds. Repeat representative trials through Whisper and ElevenLabs at each tempo using the same reference, speaker and conditions.
+
+Use one form per attempt. For Wispr, measure the spoken duration and the time from releasing the shortcut until the text appears. For Whisper and ElevenLabs, the recorder fills the timings. The live report shows exact phrase matches, bol error rate, and dropped or possibly joined repeats for each method. Leave the original insertion intact, including punctuation. Enter any edits in **Correction**. For an attempt with no insertion, leave the raw output and delay empty and enter the observed phrase duration.
 
 Trials are stored on the TaalGen host in `eval/trials.sqlite3`. Each save updates **View live report** and `eval/flow_behaviour.md`. To regenerate the Markdown file, run `uv run python -m scripts.summarise_flow`. Once collection is complete, review the report and confirm the preferred phrase length and the transcription quirks to handle in Phase 4.
 

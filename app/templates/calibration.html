@@ -5,34 +5,50 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Calibration trials · TaalGen</title>
   <link rel="stylesheet" href="/static/dictation.css">
-  {% if method == 'Whisper' %}<script defer src="/static/recorder.js"></script>{% endif %}
+  {% if recorder %}<script defer src="/static/recorder.js"></script>{% endif %}
 </head>
 <body>
 <header><span class="mark" aria-hidden="true">त</span> TaalGen <a href="/">Dictation</a></header>
 <main>
   <h1>Calibration trials</h1>
-  {% if saved %}<p role="status">Trial saved.</p>{% endif %}
-  <p>{{ wispr }} of 30 Wispr trials · {{ whisper }} Whisper trials · <a href="/calibration/report">View live report</a></p>
-  <p>Use two speakers, all three tempos, quiet and noisy settings, and short and long phrases. Include repeated bols. Repeat a Wispr trial with Whisper at each tempo using the same speaker, phrase and conditions.</p>
-  <nav aria-label="Input method"><a href="/calibration?method=Wispr">Wispr trial</a> · <a href="/calibration?method=Whisper">Whisper trial</a></nav>
-  <h2>{{ method }} trial</h2>
-  <form method="post" action="/calibration" class="trial">
+  {% if saved %}<p role="status">{% if method == "Both" %}Both trials saved.{% else %}Trial saved.{% endif %}</p>{% endif %}
+  <p>{{ wispr }} of 30 Wispr trials · {{ whisper }} Whisper trials · {{ elevenlabs }} ElevenLabs trials · <a href="/calibration/report">View live report</a></p>
+  <p>Use two speakers, all three tempos, quiet and noisy settings, and short and long phrases. Include repeated bols. Repeat a Wispr trial with Whisper and ElevenLabs at each tempo using the same speaker, phrase and conditions.</p>
+  <nav aria-label="Input method"><a href="/calibration?method=Wispr">Wispr trial</a> · <a href="/calibration?method=Whisper">Whisper trial</a> · <a href="/calibration?method=ElevenLabs">ElevenLabs trial</a> · <a href="/calibration?method=Both">Whisper + ElevenLabs (same clip)</a></nav>
+  <h2>{{ "Whisper + ElevenLabs" if method == "Both" else method }} trial</h2>
+  <form method="post" action="{{ '/calibration/paired' if method == 'Both' else '/calibration' }}" class="trial">
     <input type="hidden" name="trial_id" value="{{ trial_id }}">
-    <input type="hidden" name="method" value="{{ method }}">
+    {% if method != "Both" %}<input type="hidden" name="method" value="{{ method }}">{% endif %}
     <label>Speaker ID <input name="speaker" required placeholder="e.g. A"></label>
     <label>Tempo <select name="tempo" required><option value="">Choose tempo</option><option>slow</option><option>medium</option><option>fast</option></select></label>
     <label>Setting <select name="noise" required><option value="">Choose setting</option><option>clean</option><option>noisy</option></select></label>
     <label>Reference bols (Devanagari)<textarea lang="hi" name="reference" rows="2" required placeholder="धा धिन धिन धा"></textarea></label>
     {% if method == 'Wispr' %}<p>Focus the field below, then use the Wispr shortcut. Leave the insertion exactly as dictated, including punctuation. If nothing appears, leave the field and insertion delay empty.</p>
-    {% else %}<p>Record one phrase. TaalGen fills in the raw output and timings. A new recording replaces the result for this trial.</p>
-    <button id="record" data-provider="Whisper" data-endpoint="/whisper?calibration=true" type="button" hidden>Record with Whisper</button>
+    {% elif recorder %}<p>Record one phrase. TaalGen fills in the raw output and timings. A new recording replaces the result for this trial.</p>
+    {% if method in ('ElevenLabs', 'Both') %}<p>This recording is sent to ElevenLabs for transcription.</p>{% endif %}
+    <button id="record" data-provider="{{ 'Whisper + ElevenLabs' if method == 'Both' else method }}" data-endpoint="{{ endpoint }}"{% if method == 'Both' %} data-paired{% endif %} type="button" hidden>{{ "Record once" if method == "Both" else "Record with " ~ method }}</button>
     <button id="retry" type="button" hidden>Retry last recording</button>
-    <p id="status" role="status"></p>{% endif %}
-    <label>Unedited insertion<textarea data-calibration id="phrase" lang="hi" name="raw" rows="3"{% if method == 'Whisper' %} readonly{% endif %}></textarea></label>
-    <label>Phrase duration (seconds)<input id="duration" type="number" name="duration" step="any" min="0.01" required></label>
-    <label>Delay from end of phrase to insertion (seconds)<input id="delay" type="number" name="delay" step="any" min="0"></label>
-    <label>Correction (optional)<textarea name="corrected" lang="hi" rows="2"></textarea></label>
-    <button type="submit" class="primary">Save trial</button>
+    <p id="status" role="status"></p>
+    {% else %}<p>Set <code>ELEVENLABS_API_KEY</code> in the server’s <code>.env</code> and restart TaalGen to record.</p>{% endif %}
+    <label>Phrase duration (seconds)<input id="duration" type="number" name="duration"{% if method == "Both" %} readonly{% endif %} step="any" min="0.01" required></label>
+    {% if method == "Both" %}
+      <div class="paired-results">
+      {% for provider, prefix in (("Whisper", "whisper"), ("ElevenLabs", "elevenlabs")) %}
+        <fieldset data-calibration data-result-endpoint="/{{ prefix }}?calibration=true">
+          <legend>{{ provider }}</legend>
+          <p role="status" data-result-status></p>
+          <label>Unedited insertion<textarea lang="hi" name="{{ prefix }}_raw" rows="3" readonly></textarea></label>
+          <label>Upload to transcript (seconds)<input type="number" name="{{ prefix }}_delay" step="any" min="0" readonly></label>
+          <label>Correction (optional)<textarea name="{{ prefix }}_corrected" lang="hi" rows="2"></textarea></label>
+        </fieldset>
+      {% endfor %}
+      </div>
+    {% else %}
+      <label>Unedited insertion<textarea data-calibration id="phrase" lang="hi" name="raw" rows="3"{% if method != 'Wispr' %} readonly{% endif %}></textarea></label>
+      <label>Delay from end of phrase to insertion (seconds)<input id="delay" type="number" name="delay" step="any" min="0"></label>
+      <label>Correction (optional)<textarea name="corrected" lang="hi" rows="2"></textarea></label>
+    {% endif %}
+    <button type="submit" class="primary"{% if method == 'Both' or (method == 'ElevenLabs' and not recorder) %} disabled{% endif %}>{{ "Save both trials" if method == "Both" else "Save trial" }}</button>
   </form>
 </main>
 </body>

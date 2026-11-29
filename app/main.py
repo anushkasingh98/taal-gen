@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Annotated
 
 from dotenv import dotenv_values
-from fastapi import FastAPI, File, Form, Request, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -13,7 +13,7 @@ from returns.result import Failure, Result
 
 from app.calibration import calibration_router
 from app.elevenlabs import transcribe as scribe_transcribe
-from app.notation import resources, romanise
+from app.notation import notation_rows, resources, romanise
 from app.whisper import RecordingError, WhisperConfig, transcribe
 from engine.normalise import Match, match_phrase
 from engine.phrase import without_punctuation
@@ -30,6 +30,8 @@ def create_app(
     elevenlabs_key = (key or "").strip()
     notation = resources(root.parent / "data")
     hindi_names = notation.map(lambda data: {bol.canonical: bol.hi for bol in data[1].bols}).value_or({})
+    taal = notation.map(lambda data: data[0]).value_or(None)
+    page_options = {"taal": taal, "elevenlabs_enabled": bool(elevenlabs_key)}
     model_directory = root.parent / ".models"
     default_model = model_directory / "ggml-large-v3-turbo-q5_0.bin"
     if not default_model.is_file():
@@ -38,17 +40,23 @@ def create_app(
     recognize_audio = recognize or partial(transcribe, WhisperConfig(model))
     templates = Jinja2Templates(directory=root / "templates")
     application = FastAPI(title="TaalGen")
-    application.include_router(calibration_router(trial_database or root.parent / "eval" / "trials.sqlite3", templates))
+    application.include_router(calibration_router(
+        trial_database or root.parent / "eval" / "trials.sqlite3", templates,
+        elevenlabs_enabled=bool(elevenlabs_key),
+    ))
     application.mount("/static", StaticFiles(directory=root / "static"), name="static")
 
     @application.get("/", response_class=HTMLResponse)
     def index(request: Request) -> HTMLResponse:
-        return templates.TemplateResponse(request, "index.html", {"phrase": "", "elevenlabs_enabled": bool(elevenlabs_key)})
+        return templates.TemplateResponse(request, "index.html", {"phrase": "", **page_options})
 
     @application.post("/phrases", response_class=HTMLResponse)
     def submit(
         request: Request, phrase: Annotated[str, Form()] = "",
+        taal_id: Annotated[str | None, Form()] = None,
     ) -> HTMLResponse:
+        if taal is not None and taal_id not in (None, taal.id):
+            raise HTTPException(422, "Choose an available Taal.")
         phrase = without_punctuation(phrase)
         if isinstance(notation, Failure):
             matches: tuple[Match, ...] = ()
@@ -62,7 +70,7 @@ def create_app(
             request, "receipt.html" if fragment else "index.html",
             {"submitted": True, "phrase": phrase, "empty": not phrase.strip(),
              "matches": matches, "hindi_names": hindi_names, "review_error": review_error,
-             "elevenlabs_enabled": bool(elevenlabs_key)},
+             "rows": notation_rows(phrase, taal) if taal else (), **page_options},
         )
 
     @application.post("/whisper")
@@ -70,11 +78,13 @@ def create_app(
         return transcribe_upload(audio, recognize_audio, calibration=calibration)
 
     @application.post("/elevenlabs")
-    def elevenlabs(audio: Annotated[UploadFile, File()]) -> JSONResponse:
+    def elevenlabs(audio: Annotated[UploadFile, File()], calibration: bool = False) -> JSONResponse:
         if not elevenlabs_key:
             return JSONResponse({"error": "Set ELEVENLABS_API_KEY on the TaalGen server."}, status_code=503)
-        return transcribe_upload(audio, partial(
-            scribe_transcribe, elevenlabs_key, content_type=audio.content_type or "application/octet-stream"))
+        recognize_scribe = partial(
+            scribe_transcribe, elevenlabs_key, content_type=audio.content_type or "application/octet-stream",
+        )
+        return transcribe_upload(audio, recognize_scribe, calibration=calibration)
 
     return application
 

@@ -57,3 +57,23 @@ def test_bol_review_after_submission() -> None:
     corrected = client.post("/phrases", data={"phrase": "धा Dhin धिन धिन"})
     assert "? Uncertain" not in corrected.text
 
+
+
+def test_teentaal_notation_groups_words_and_marks_each_cycle() -> None:
+    client = TestClient(create_app())
+    assert '<option value="teentaal">Teentaal (16 matras)</option>' in client.get("/").text
+    phrase = "धा धिन धिन धा " * 4 + "ना"
+    for headers in ({}, {"HX-Request": "true"}):
+        response = client.post("/phrases", headers=headers, data={"phrase": phrase, "taal_id": "teentaal"})
+        assert response.status_code == 200
+        assert response.text.count('class="matra-arc"') == 17
+        assert response.text.count('aria-label="End of vibhag">/</span>') == 4
+        assert response.text.count('aria-label="Sam">X</span>') == 2
+        first, second = response.text.split('class="avartan"')[1:]
+        assert first.count('class="matra-arc"') == 16
+        assert second.count('class="matra-arc"') == 1
+        for matra, marker in ((5, "2"), (9, "O"), (13, "3")):
+            cell = first.split(f'aria-label="Matra {matra}"', 1)[1].split("</div>", 1)[0]
+            assert f">{marker}</span>" in cell
+        assert 'data-notated-word="16">ना</span>' in second
+    assert client.post("/phrases", data={"phrase": "धा", "taal_id": "other"}).status_code == 422

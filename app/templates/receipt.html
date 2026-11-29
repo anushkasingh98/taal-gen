@@ -4,6 +4,31 @@
   {% else %}
     <h2>Submitted phrase</h2>
     <div class="transcript" lang="hi">{{ phrase }}</div>
+    {% if rows %}
+      <h2 id="notation-heading">{{ taal.name.en }} notation</h2>
+      <div class="notation" aria-labelledby="notation-heading" role="region">
+        {% set count = namespace(index=0) %}
+        {% for groups in rows %}
+          <div class="avartan" role="group" aria-label="Avartan {{ loop.index }}">
+            {% for words, complete, marker in groups %}
+              <div class="vibhag">
+                {% for word in words %}
+                  <div class="matra" aria-label="Matra {{ count.index % taal.matras + 1 }}">
+                    <span lang="hi" data-notated-word="{{ count.index }}">{{ word }}</span>
+                    <span class="matra-arc" aria-hidden="true"></span>
+                    {% if loop.first %}
+                      <span class="matra-marker"{% if marker == "X" %} aria-label="Sam"{% elif marker == "O" %} aria-label="Khali"{% endif %}>{{ marker }}</span>
+                    {% endif %}
+                  </div>
+                  {% set count.index = count.index + 1 %}
+                {% endfor %}
+                {% if complete %}<span class="vibhag-divider" aria-label="End of vibhag">/</span>{% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
     {% if review_error %}<p role="alert">{{ review_error }}</p>
     {% else %}
       <h2 id="bol-review-heading">Bol review</h2>

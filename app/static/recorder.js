@@ -6,14 +6,22 @@ const statusLine = document.querySelector("#status");
 const retry = document.querySelector("#retry");
 let recording = null;
 let lastClip = null;
-const calibration = draft.hasAttribute("data-calibration");
+const calibration = document.querySelector("[data-calibration]");
+const pairedResults = Array.from(document.querySelectorAll("[data-result-endpoint]"));
+const trialForm = calibration?.closest("form");
+const saveTrial = trialForm?.querySelector("[type=submit]");
+const duration = trialForm?.querySelector("#duration");
 
 async function transcribeLastClip() {
-  if (calibration) draft.form.querySelector("[type=submit]").disabled = true;
+  if (saveTrial) saveTrial.disabled = true;
   buttons.forEach(button => { button.disabled = true; });
   retry.hidden = true;
   statusLine.textContent = `Transcribing in Hindi with ${lastClip.provider}…`;
   try {
+    if (pairedResults.length) {
+      await transcribePair(lastClip.blob);
+      return;
+    }
     await insertTranscript(lastClip);
     statusLine.textContent = `${lastClip.provider} text added. Review your phrase.`;
     lastClip = null;
@@ -41,24 +49,49 @@ function cleanDraft() {
   }
 }
 
-draft.addEventListener("input", event => {
+draft?.addEventListener("input", event => {
   if (!calibration && !event.isComposing) cleanDraft();
 });
 if (!calibration) draft.addEventListener("compositionend", cleanDraft);
 
-async function insertTranscript({ blob, endpoint }) {
+async function requestTranscript(blob, endpoint) {
   const form = new FormData();
   form.append("audio", blob, "phrase");
   const sent = performance.now();
   const response = await fetch(endpoint, { method: "POST", body: form });
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || "Could not transcribe the recording.");
+  return { text: result.text, delay: ((performance.now() - sent) / 1000).toFixed(2) };
+}
+
+async function transcribePair(blob) {
+  await Promise.all(pairedResults.filter(panel => panel.dataset.finished !== "true").map(async panel => {
+    const status = panel.querySelector("[data-result-status]");
+    status.textContent = "Transcribing…";
+    try {
+      const { text, delay } = await requestTranscript(blob, panel.dataset.resultEndpoint);
+      panel.querySelector("[name$=_raw]").value = text;
+      panel.querySelector("[name$=_delay]").value = text ? delay : "";
+      panel.dataset.finished = "true";
+      status.textContent = text ? "Transcript received." : "No text returned.";
+    } catch (error) {
+      status.textContent = error.message;
+    }
+  }));
+  const finished = pairedResults.every(panel => panel.dataset.finished === "true");
+  statusLine.textContent = finished ? "Review both results, then save." : "Retry any failed transcription or save the results as shown.";
+  retry.hidden = finished;
+  if (finished) lastClip = null;
+}
+
+async function insertTranscript({ blob, endpoint }) {
+  const { text, delay } = await requestTranscript(blob, endpoint);
   const separator = draft.value && !/\s$/u.test(draft.value) ? " " : "";
   if (calibration) {
-    draft.value = result.text;
-    document.querySelector("#delay").value = ((performance.now() - sent) / 1000).toFixed(2);
+    draft.value = text;
+    document.querySelector("#delay").value = text ? delay : "";
   } else {
-    draft.value += separator + result.text;
+    draft.value += separator + text;
   }
   draft.focus();
 }
@@ -67,9 +100,9 @@ function resetButtons() {
   recording = null;
   buttons.forEach(button => {
     button.disabled = false;
-    button.textContent = `Record with ${button.dataset.provider}`;
+    button.textContent = button.hasAttribute("data-paired") ? "Record once" : `Record with ${button.dataset.provider}`;
   });
-  if (calibration) draft.form.querySelector("[type=submit]").disabled = false;
+  if (saveTrial) saveTrial.disabled = pairedResults.length > 0 && !duration.value;
 }
 
 async function record(event) {
@@ -81,7 +114,7 @@ async function record(event) {
   }
 
   buttons.forEach(choice => { choice.disabled = true; });
-  if (calibration) draft.form.querySelector("[type=submit]").disabled = true;
+  if (saveTrial) saveTrial.disabled = true;
   statusLine.textContent = "Waiting for microphone access…";
   retry.hidden = true;
   let stream;
@@ -96,7 +129,7 @@ async function record(event) {
     recorder.onerror = () => { failed = true; };
     const started = performance.now();
     recorder.onstop = async () => {
-      if (calibration) document.querySelector("#duration").value = ((performance.now() - started) / 1000).toFixed(2);
+      if (duration && !failed && chunks.length) duration.value = ((performance.now() - started) / 1000).toFixed(2);
       clearTimeout(timer);
       stream.getTracks().forEach(track => track.stop());
       if (failed || !chunks.length) {
@@ -115,9 +148,16 @@ async function record(event) {
     recorder.start();
     if (calibration) {
       lastClip = null;
-      draft.value = "";
-      document.querySelector("#delay").value = "";
-      document.querySelector("#duration").value = "";
+      duration.value = "";
+      for (const panel of pairedResults) {
+        delete panel.dataset.finished;
+        panel.querySelector("[data-result-status]").textContent = "";
+        panel.querySelectorAll("textarea, input").forEach(field => { field.value = ""; });
+      }
+      if (draft) {
+        draft.value = "";
+        document.querySelector("#delay").value = "";
+      }
     }
     recording = recorder;
     const timer = setTimeout(() => {

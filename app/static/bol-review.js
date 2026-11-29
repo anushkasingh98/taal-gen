@@ -23,6 +23,8 @@ function correctOccurrence(item, replacement, confirmation) {
   const end = start + token[0].length;
   field.setRangeText(replacement, start, end, "preserve");
   transcript.textContent = snapshot.slice(0, start) + replacement + snapshot.slice(end);
+  const notatedWord = reviewPanel.querySelector(`[data-notated-word="${index}"]`);
+  if (notatedWord) notatedWord.textContent = replacement;
   item.classList.remove("uncertain");
   label.textContent = replacement;
   item.querySelector("span").textContent = "Confirmed · " + confirmation;
