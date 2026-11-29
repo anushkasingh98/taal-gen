@@ -1,0 +1,14 @@
+**
+!Dockerfile
+!pyproject.toml
+!uv.lock
+!app/
+!app/**
+!engine/
+!engine/**
+!data/
+!data/lexicon.json
+!data/tals/
+!data/tals/teentaal.json
+**/__pycache__/
+**/*.pyc
